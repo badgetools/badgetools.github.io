@@ -68,6 +68,8 @@
   .btn.ghost{background:transparent;border-color:transparent;color:var(--muted);height:32px;padding:0 10px}
   .btn.ghost:hover{color:var(--text);background:var(--surface)}
   .btn[hidden]{display:none}
+  .seg.lang{padding:2px}
+  .seg.lang button{height:26px;padding:0 8px;font-size:12px;font-weight:600;letter-spacing:.03em}
   button:focus-visible,input:focus-visible,.add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   /* palco */
@@ -138,38 +140,42 @@
 <div class="app">
   <header>
     <canvas id="logo" width="753" height="229" aria-hidden="true"></canvas>
-    <h1>Aplicador de Badge</h1>
-    <span class="spec">1920×1080 · posição oficial do Marketplace</span>
+    <h1 data-i18n="appTitle">Aplicador de Badge</h1>
+    <span class="spec" data-i18n="spec">1920×1080 · posição oficial do Marketplace</span>
     <span class="grow"></span>
-    <button class="btn ghost" id="dlBadge" type="button" title="Overlay 1920×1080 com fundo transparente">
-      <svg width="15" height="15"><use href="#i-dl"/></svg>Badge PNG</button>
+    <div class="seg lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="btn ghost" id="dlBadge" type="button" data-i18n-title="badgeTitle" title="Overlay 1920×1080 com fundo transparente">
+      <svg width="15" height="15"><use href="#i-dl"/></svg><span data-i18n="badgePng">Badge PNG</span></button>
   </header>
 
   <div class="bar off" id="bar">
-    <div class="seg ctl" role="group" aria-label="Enquadramento">
-      <button type="button" data-fit="cover" aria-pressed="true" title="Cobre o quadro todo (pode cortar bordas)">Preencher</button>
-      <button type="button" data-fit="contain" aria-pressed="false" title="Mostra a arte inteira">Ajustar</button>
+    <div class="seg ctl" role="group" data-i18n-aria="framing" aria-label="Enquadramento">
+      <button type="button" data-fit="cover" aria-pressed="true" data-i18n="fill" data-i18n-title="fillTitle" title="Cobre o quadro todo (pode cortar bordas)">Preencher</button>
+      <button type="button" data-fit="contain" aria-pressed="false" data-i18n="fit" data-i18n-title="fitTitle" title="Mostra a arte inteira">Ajustar</button>
     </div>
-    <div class="seg ctl" id="bgBox" role="group" aria-label="Fundo" hidden>
-      <button type="button" data-bg="blur" aria-pressed="true">Desfoque</button>
-      <button type="button" data-bg="color" aria-pressed="false">Cor</button>
-      <label class="swatch" title="Escolher cor do fundo"><input id="bgColor" type="color" value="#000000" aria-label="Cor do fundo"></label>
+    <div class="seg ctl" id="bgBox" role="group" data-i18n-aria="background" aria-label="Fundo" hidden>
+      <button type="button" data-bg="blur" aria-pressed="true" data-i18n="blur">Desfoque</button>
+      <button type="button" data-bg="color" aria-pressed="false" data-i18n="color">Cor</button>
+      <label class="swatch" data-i18n-title="pickColor" title="Escolher cor do fundo"><input id="bgColor" type="color" value="#000000" data-i18n-aria="bgColor" aria-label="Cor do fundo"></label>
     </div>
-    <label class="zoom ctl" title="Zoom (ou role o mouse sobre a prévia)">
+    <label class="zoom ctl" data-i18n-title="zoomTitle" title="Zoom (ou role o mouse sobre a prévia)">
       <input id="zoom" type="range" min="100" max="300" step="1" value="100" aria-label="Zoom">
       <output id="zoomVal">100%</output>
     </label>
-    <button class="icon ctl" id="center" type="button" title="Centralizar" aria-label="Centralizar"><svg width="17" height="17"><use href="#i-center"/></svg></button>
-    <button class="icon" id="showBadge" type="button" aria-pressed="true" title="Mostrar/ocultar badge na prévia" aria-label="Mostrar badge na prévia"><svg width="17" height="17"><use href="#i-eye"/></svg></button>
+    <button class="icon ctl" id="center" type="button" data-i18n-title="center" data-i18n-aria="center" title="Centralizar" aria-label="Centralizar"><svg width="17" height="17"><use href="#i-center"/></svg></button>
+    <button class="icon" id="showBadge" type="button" aria-pressed="true" data-i18n-title="toggleBadge" data-i18n-aria="toggleBadge" title="Mostrar/ocultar badge na prévia" aria-label="Mostrar/ocultar badge na prévia"><svg width="17" height="17"><use href="#i-eye"/></svg></button>
 
     <span class="grow"></span>
 
-    <div class="seg ctl" role="group" aria-label="Formato">
-      <button type="button" data-fmt="png" aria-pressed="true" title="Sem perda">PNG</button>
-      <button type="button" data-fmt="jpg" aria-pressed="false" title="Qualidade 95%">JPG</button>
+    <div class="seg ctl" role="group" data-i18n-aria="format" aria-label="Formato">
+      <button type="button" data-fmt="png" aria-pressed="true" data-i18n-title="lossless" title="Sem perda">PNG</button>
+      <button type="button" data-fmt="jpg" aria-pressed="false" data-i18n-title="quality" title="Qualidade 95%">JPG</button>
     </div>
     <button class="btn ctl" id="dlAll" type="button" hidden><svg width="15" height="15"><use href="#i-dl"/></svg><span>Todas</span></button>
-    <button class="btn primary ctl" id="dlOne" type="button"><svg width="16" height="16"><use href="#i-dl"/></svg>Baixar</button>
+    <button class="btn primary ctl" id="dlOne" type="button"><svg width="16" height="16"><use href="#i-dl"/></svg><span data-i18n="download">Baixar</span></button>
   </div>
 
   <div class="stage">
@@ -177,9 +183,9 @@
       <canvas id="preview" width="1920" height="1080" aria-label="Prévia 1920×1080"></canvas>
       <label class="cta" id="cta">
         <input id="file" type="file" accept="image/*" multiple hidden>
-        <b>Solte suas artes aqui</b>
-        <span class="btn primary"><svg width="16" height="16"><use href="#i-plus"/></svg>Escolher artes</span>
-        <span>Aceita várias de uma vez · Ctrl+V também funciona</span>
+        <b data-i18n="dropHere">Solte suas artes aqui</b>
+        <span class="btn primary"><svg width="16" height="16"><use href="#i-plus"/></svg><span data-i18n="choose">Escolher artes</span></span>
+        <span data-i18n="dropHint">Aceita várias de uma vez · Ctrl+V também funciona</span>
       </label>
     </div>
   </div>
@@ -189,7 +195,7 @@
     <div class="strip" id="strip"></div>
   </footer>
 </div>
-<div class="dropveil" id="veil"><div>Solte para adicionar</div></div>
+<div class="dropveil" id="veil"><div data-i18n="dropToAdd">Solte para adicionar</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -231,6 +237,55 @@ function drawBadge(ctx, dx = 0, dy = 0) {
   });
   ctx.restore();
 }
+
+/* ---------- idioma ---------- */
+const I18N = {
+  pt: {
+    docTitle: "Badge Add-On · 1920×1080", appTitle: "Aplicador de Badge", spec: "1920×1080 · posição oficial do Marketplace",
+    badgePng: "Badge PNG", badgeTitle: "Overlay 1920×1080 com fundo transparente",
+    framing: "Enquadramento", fill: "Preencher", fillTitle: "Cobre o quadro todo (pode cortar bordas)", fit: "Ajustar", fitTitle: "Mostra a arte inteira",
+    background: "Fundo", blur: "Desfoque", color: "Cor", pickColor: "Escolher cor do fundo", bgColor: "Cor do fundo",
+    zoomTitle: "Zoom (ou role o mouse sobre a prévia)", center: "Centralizar", toggleBadge: "Mostrar/ocultar badge na prévia",
+    format: "Formato", lossless: "Sem perda", quality: "Qualidade 95%", download: "Baixar", all: n => `Todas (${n})`,
+    dropHere: "Solte suas artes aqui", choose: "Escolher artes", dropHint: "Aceita várias de uma vez · Ctrl+V também funciona",
+    dropToAdd: "Solte para adicionar", idle: "O badge já está na posição exata. Basta adicionar a arte.",
+    exact: "pixel a pixel", upscaled: p => `ampliada ${p}%`, upscaledTip: "O ideal é 1920×1080 ou maior",
+    cropped: "não é 16:9 · bordas cortadas", croppedTip: "Arraste a prévia para escolher o corte",
+    hint: "Arraste para mover · role para zoom", remove: n => `Remover ${n}`, add: "Adicionar artes",
+    noImage: "Nenhuma imagem reconhecida.", cantOpen: n => `Não consegui abrir ${n}`,
+    exported: n => `Exportado: ${n}`, exportedAll: n => `${n} artes exportadas em .zip`
+  },
+  en: {
+    docTitle: "Add-On Badge · 1920×1080", appTitle: "Badge Applier", spec: "1920×1080 · official Marketplace position",
+    badgePng: "Badge PNG", badgeTitle: "1920×1080 overlay with transparent background",
+    framing: "Framing", fill: "Fill", fillTitle: "Covers the whole frame (may crop edges)", fit: "Fit", fitTitle: "Shows the entire art",
+    background: "Background", blur: "Blur", color: "Color", pickColor: "Pick background color", bgColor: "Background color",
+    zoomTitle: "Zoom (or scroll over the preview)", center: "Center", toggleBadge: "Show/hide badge in preview",
+    format: "Format", lossless: "Lossless", quality: "95% quality", download: "Download", all: n => `All (${n})`,
+    dropHere: "Drop your art here", choose: "Choose images", dropHint: "Multiple files at once · Ctrl+V works too",
+    dropToAdd: "Drop to add", idle: "The badge is already in the exact position. Just add your art.",
+    exact: "pixel perfect", upscaled: p => `upscaled ${p}%`, upscaledTip: "1920×1080 or larger is ideal",
+    cropped: "not 16:9 · edges cropped", croppedTip: "Drag the preview to choose the crop",
+    hint: "Drag to move · scroll to zoom", remove: n => `Remove ${n}`, add: "Add images",
+    noImage: "No image recognized.", cantOpen: n => `Couldn't open ${n}`,
+    exported: n => `Exported: ${n}`, exportedAll: n => `${n} images exported as .zip`
+  }
+};
+let lang = localStorage.getItem("badgetools-lang") || ((navigator.language || "").toLowerCase().startsWith("pt") ? "pt" : "en");
+const t = (k, ...a) => { const v = I18N[lang][k]; return typeof v === "function" ? v(...a) : v; };
+
+function applyLang() {
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.title = t("docTitle");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  if (typeof sync === "function" && document.readyState !== "loading") { sync(); rebuildStrip(); }
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang; localStorage.setItem("badgetools-lang", lang); applyLang();
+}));
 
 /* ---------- estado ---------- */
 const items = [];   // {name, url, img, iw, ih, fit, zoom, fx, fy, bg, bgColor, thumb}
@@ -299,10 +354,10 @@ function sync() {
   $("#frame").classList.toggle("empty", !has);
   $("#bar").classList.toggle("off", !has);
   $("#dlAll").hidden = items.length < 2;
-  $("#dlAll span").textContent = `Todas (${items.length})`;
+  $("#dlAll span").textContent = t("all", items.length);
   if (!has) {
     $("#bgBox").hidden = true;
-    $("#status").innerHTML = "<span>O badge já está na posição exata. Basta adicionar a arte.</span>";
+    $("#status").innerHTML = `<span>${t("idle")}</span>`;
     return;
   }
   pressed("[data-fit]", "fit", it.fit);
@@ -318,13 +373,13 @@ function status(it) {
   const L = layout(it), r = it.iw / it.ih, is169 = Math.abs(r - 16 / 9) < 0.002;
   const exact = it.iw === W && it.ih === H && Math.abs(L.s - 1) < 1e-9 && L.x === 0 && L.y === 0;
   const chips = [];
-  if (exact) chips.push(`<span class="chip ok">pixel a pixel</span>`);
-  if (L.s > 1.0001) chips.push(`<span class="chip" title="O ideal é 1920×1080 ou maior">${icon("i-warn")}ampliada ${Math.round(L.s * 100)}%</span>`);
-  if (it.fit === "cover" && !is169) chips.push(`<span class="chip" title="Arraste a prévia para escolher o corte">${icon("i-warn")}não é 16:9 · bordas cortadas</span>`);
+  if (exact) chips.push(`<span class="chip ok">${t("exact")}</span>`);
+  if (L.s > 1.0001) chips.push(`<span class="chip" title="${t("upscaledTip")}">${icon("i-warn")}${t("upscaled", Math.round(L.s * 100))}</span>`);
+  if (it.fit === "cover" && !is169) chips.push(`<span class="chip" title="${t("croppedTip")}">${icon("i-warn")}${t("cropped")}</span>`);
   $("#status").innerHTML =
     `<span class="name" title="${esc(it.name)}">${esc(it.name)}</span>
      <span>${it.iw}×${it.ih} → 1920×1080</span>${chips.join("")}
-     <span class="hint">Arraste para mover · role para zoom</span>`;
+     <span class="hint">${t("hint")}</span>`;
 }
 
 function select(i) {
@@ -345,14 +400,14 @@ function rebuildStrip() {
     d.className = "thumb" + (i === current ? " active" : ""); d.title = it.name;
     d.appendChild(it.thumb);
     const x = document.createElement("button");
-    x.className = "x"; x.type = "button"; x.innerHTML = icon("i-x", 12); x.setAttribute("aria-label", "Remover " + it.name);
+    x.className = "x"; x.type = "button"; x.innerHTML = icon("i-x", 12); x.setAttribute("aria-label", t("remove", it.name)); x.title = t("remove", it.name);
     x.addEventListener("click", e => { e.stopPropagation(); remove(i); });
     d.appendChild(x);
     d.addEventListener("click", () => select(i));
     strip.appendChild(d);
   });
   const add = document.createElement("button");
-  add.className = "add"; add.type = "button"; add.title = "Adicionar artes"; add.setAttribute("aria-label", "Adicionar artes");
+  add.className = "add"; add.type = "button"; add.title = t("add"); add.setAttribute("aria-label", t("add"));
   add.innerHTML = icon("i-plus", 18);
   add.addEventListener("click", () => $("#file").click());
   strip.appendChild(add);
@@ -368,12 +423,12 @@ function remove(i) {
 /* ---------- entrada de arquivos ---------- */
 async function addFiles(files) {
   const list = [...files].filter(f => f && f.type.startsWith("image/"));
-  if (!list.length) return toast("Nenhuma imagem reconhecida.");
+  if (!list.length) return toast(t("noImage"));
   let first = -1;
   for (const f of list) {
     const url = URL.createObjectURL(f), img = new Image();
     img.src = url;
-    try { await img.decode(); } catch { toast(`Não consegui abrir ${f.name}`); URL.revokeObjectURL(url); continue; }
+    try { await img.decode(); } catch { toast(t("cantOpen", f.name)); URL.revokeObjectURL(url); continue; }
     const thumb = document.createElement("canvas"); thumb.width = 240; thumb.height = 135;
     const it = { name: f.name || `colado-${items.length + 1}.png`, url, img, iw: img.naturalWidth, ih: img.naturalHeight,
       fit: "cover", zoom: 1, fx: .5, fy: .5, bg: "blur", bgColor: "#000000", thumb };
@@ -454,7 +509,7 @@ function download(blob, name) {
 $("#dlOne").addEventListener("click", async () => {
   const it = items[current]; if (!it) return;
   download(await renderBlob(it), outName(it.name, fmt));
-  toast(`Exportado: ${outName(it.name, fmt)}`);
+  toast(t("exported", outName(it.name, fmt)));
 });
 
 $("#dlAll").addEventListener("click", async () => {
@@ -471,7 +526,7 @@ $("#dlAll").addEventListener("click", async () => {
   }
   download(makeZip(files), "artes-addon-1920x1080.zip");
   label.textContent = text; btn.disabled = false;
-  toast(`${files.length} artes exportadas em .zip`);
+  toast(t("exportedAll", files.length));
 });
 
 $("#dlBadge").addEventListener("click", () => {
@@ -513,7 +568,7 @@ let toastT = 0;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
 
 drawBadge($("#logo").getContext("2d"), 0, -851);
-sync(); redraw();
+applyLang(); sync(); redraw();
 </script>
 </body>
 </html>
