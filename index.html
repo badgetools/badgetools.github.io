@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Badge Add-On · 1920×1080</title>
+<style>
+  :root{
+    --bg:#111110; --surface:#1a1a19; --surface-2:#232321; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+    --text:#eeede9; --muted:#8f8c84; --accent:#FFD954; --ink:#252422; --warn:#f2a65a;
+    --r:10px; --r-in:7px;
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font:13.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input{font:inherit;color:inherit}
+  svg{display:block;flex:none}
+
+  .app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh}
+
+  /* topo */
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  header canvas{height:22px;width:auto;display:block}
+  header h1{font-size:14px;font-weight:600;margin:0;text-wrap:balance}
+  header .spec{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+  header .grow{flex:1}
+
+  /* barra de ferramentas */
+  .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line)}
+  .bar.off .ctl{opacity:.4;pointer-events:none}
+  .sep{width:1px;height:22px;background:var(--line-2);margin:0 4px}
+  .grow{flex:1}
+
+  .seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;height:30px;padding:0 11px;border-radius:var(--r-in);cursor:pointer;color:var(--muted);
+    display:inline-flex;align-items:center;gap:6px;transition-property:background-color,color;transition-duration:150ms;transition-timing-function:ease-out}
+  .seg button:hover{color:var(--text)}
+  .seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+  .swatch{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--r-in);cursor:pointer}
+  .swatch:hover{background:var(--surface-2)}
+  .seg input[type=color]{width:18px;height:18px;border:0;padding:0;background:none;cursor:pointer;border-radius:4px}
+  .seg input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  .seg input[type=color]::-webkit-color-swatch{border:1px solid var(--line-2);border-radius:4px}
+
+  .zoom{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+  .zoom input{width:120px;accent-color:var(--accent)}
+  .zoom output{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+
+  .icon{position:relative;width:38px;height:38px;display:inline-grid;place-items:center;border-radius:var(--r);border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);cursor:pointer;
+    transition-property:color,background-color,border-color,transform;transition-duration:150ms;transition-timing-function:ease-out}
+  .icon:hover{color:var(--text);border-color:var(--line-2)}
+  .icon:active{transform:scale(.96)}
+  .icon[aria-pressed="false"]{color:var(--muted)}
+  .icon[aria-pressed="true"]{color:var(--accent)}
+
+  .btn{height:38px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);
+    background:var(--surface);cursor:pointer;white-space:nowrap;
+    transition-property:transform,background-color,border-color,filter;transition-duration:150ms;transition-timing-function:ease-out}
+  .btn:hover{border-color:var(--line-2)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600;
+    box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 8px rgba(255,217,84,.18)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--muted);height:32px;padding:0 10px}
+  .btn.ghost:hover{color:var(--text);background:var(--surface)}
+  .btn[hidden]{display:none}
+  button:focus-visible,input:focus-visible,.add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* palco */
+  .stage{min-height:0;display:flex;align-items:center;justify-content:center;padding:16px;container-type:size}
+  .frame{position:relative;aspect-ratio:16/9;width:min(100cqw,calc(100cqh * 16 / 9));border-radius:4px;overflow:hidden;
+    background:repeating-conic-gradient(#1c1c1b 0 25%,#171716 0 50%) 0 0/20px 20px;
+    box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.5)}
+  .frame canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  .frame canvas.dragging{cursor:grabbing}
+  .frame.empty canvas{cursor:pointer}
+
+  .cta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+    border:2px dashed var(--line-2);border-radius:4px;cursor:pointer;
+    transition-property:opacity,border-color,background-color;transition-duration:200ms;transition-timing-function:var(--ease)}
+  .cta:hover{border-color:rgba(255,217,84,.5);background:rgba(255,217,84,.03)}
+  .cta b{font-size:17px;font-weight:600;text-wrap:balance}
+  .cta span{color:var(--muted);text-wrap:pretty}
+  .frame:not(.empty) .cta{opacity:0;pointer-events:none}
+
+  .dropveil{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(17,17,16,.82);
+    backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity 150ms ease-out}
+  .dropveil.on{opacity:1}
+  .dropveil div{padding:22px 30px;border:2px dashed var(--accent);border-radius:14px;font-size:16px;font-weight:600;color:var(--accent)}
+
+  /* rodapé: status + miniaturas */
+  footer{border-top:1px solid var(--line)}
+  .status{display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:36px;font-size:12.5px;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .status .name{color:var(--text);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;
+    background:rgba(242,166,90,.12);color:var(--warn)}
+  .chip.ok{background:rgba(120,200,120,.12);color:#8fd18f}
+  .status .hint{margin-left:auto;white-space:nowrap}
+
+  .strip{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 14px}
+  .strip:empty{display:none}
+  .thumb{position:relative;flex:none;width:120px;aspect-ratio:16/9;border-radius:6px;cursor:pointer;
+    outline:2px solid transparent;outline-offset:2px;transition:outline-color 150ms ease-out}
+  .thumb canvas{display:block;width:100%;height:100%;border-radius:6px;background:#000}
+  .thumb::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}
+  .thumb.active{outline-color:var(--accent)}
+  .thumb .x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer;
+    display:grid;place-items:center;background:rgba(0,0,0,.7);color:#fff;opacity:0;transition:opacity 150ms ease-out}
+  .thumb:hover .x,.thumb .x:focus-visible{opacity:1}
+  .add{flex:none;width:68px;aspect-ratio:16/9;align-self:center;border-radius:6px;border:1.5px dashed var(--line-2);display:grid;place-items:center;
+    background:transparent;padding:0;color:var(--muted);cursor:pointer;transition-property:color,border-color;transition-duration:150ms;transition-timing-function:ease-out}
+  .add:hover{color:var(--accent);border-color:rgba(255,217,84,.5)}
+
+  .toast{position:fixed;left:50%;bottom:22px;z-index:20;transform:translate(-50%,6px);background:#262624;border:1px solid var(--line-2);
+    padding:9px 14px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;
+    transition-property:opacity,transform;transition-duration:150ms;transition-timing-function:ease-out;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translate(-50%,0);transition-duration:220ms}
+
+  @media (max-width:820px){ header .spec{display:none} .zoom input{width:80px} .status .hint{display:none} }
+  @media (prefers-reduced-motion:reduce){ *{transition-duration:0s !important} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-center" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></g></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Zm0 6v4.5m0 2.6v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app">
+  <header>
+    <canvas id="logo" width="753" height="229" aria-hidden="true"></canvas>
+    <h1>Aplicador de Badge</h1>
+    <span class="spec">1920×1080 · posição oficial do Marketplace</span>
+    <span class="grow"></span>
+    <button class="btn ghost" id="dlBadge" type="button" title="Overlay 1920×1080 com fundo transparente">
+      <svg width="15" height="15"><use href="#i-dl"/></svg>Badge PNG</button>
+  </header>
+
+  <div class="bar off" id="bar">
+    <div class="seg ctl" role="group" aria-label="Enquadramento">
+      <button type="button" data-fit="cover" aria-pressed="true" title="Cobre o quadro todo (pode cortar bordas)">Preencher</button>
+      <button type="button" data-fit="contain" aria-pressed="false" title="Mostra a arte inteira">Ajustar</button>
+    </div>
+    <div class="seg ctl" id="bgBox" role="group" aria-label="Fundo" hidden>
+      <button type="button" data-bg="blur" aria-pressed="true">Desfoque</button>
+      <button type="button" data-bg="color" aria-pressed="false">Cor</button>
+      <label class="swatch" title="Escolher cor do fundo"><input id="bgColor" type="color" value="#000000" aria-label="Cor do fundo"></label>
+    </div>
+    <label class="zoom ctl" title="Zoom (ou role o mouse sobre a prévia)">
+      <input id="zoom" type="range" min="100" max="300" step="1" value="100" aria-label="Zoom">
+      <output id="zoomVal">100%</output>
+    </label>
+    <button class="icon ctl" id="center" type="button" title="Centralizar" aria-label="Centralizar"><svg width="17" height="17"><use href="#i-center"/></svg></button>
+    <button class="icon" id="showBadge" type="button" aria-pressed="true" title="Mostrar/ocultar badge na prévia" aria-label="Mostrar badge na prévia"><svg width="17" height="17"><use href="#i-eye"/></svg></button>
+
+    <span class="grow"></span>
+
+    <div class="seg ctl" role="group" aria-label="Formato">
+      <button type="button" data-fmt="png" aria-pressed="true" title="Sem perda">PNG</button>
+      <button type="button" data-fmt="jpg" aria-pressed="false" title="Qualidade 95%">JPG</button>
+    </div>
+    <button class="btn ctl" id="dlAll" type="button" hidden><svg width="15" height="15"><use href="#i-dl"/></svg><span>Todas</span></button>
+    <button class="btn primary ctl" id="dlOne" type="button"><svg width="16" height="16"><use href="#i-dl"/></svg>Baixar</button>
+  </div>
+
+  <div class="stage">
+    <div class="frame empty" id="frame">
+      <canvas id="preview" width="1920" height="1080" aria-label="Prévia 1920×1080"></canvas>
+      <label class="cta" id="cta">
+        <input id="file" type="file" accept="image/*" multiple hidden>
+        <b>Solte suas artes aqui</b>
+        <span class="btn primary"><svg width="16" height="16"><use href="#i-plus"/></svg>Escolher artes</span>
+        <span>Aceita várias de uma vez · Ctrl+V também funciona</span>
+      </label>
+    </div>
+  </div>
+
+  <footer>
+    <div class="status" id="status"><span>O badge já está na posição exata. Basta adicionar a arte.</span></div>
+    <div class="strip" id="strip"></div>
+  </footer>
+</div>
+<div class="dropveil" id="veil"><div>Solte para adicionar</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const W = 1920, H = 1080;
+
+/* Badge oficial "Add-On", com geometria medida nas keyarts de add-ons do Marketplace (1920x1080). */
+const BADGE = {
+  outer: [0, 851, 753, 1080],
+  inner: [20, 871, 733, 1060],
+  gx: [61,80,99,119,138,158,177,197,216,236,255,275,294,314,333,353,372,392,411,430,450,469,489,508,528,547,567,586,606,625,645,664,684,703],
+  gy: [898,917,937,956,976,995,1015,1034],
+  font: [
+    ".###......#.....#......###.......",
+    "#...#.....#.....#.....#...#......",
+    "#####..##.#..##.#.....#...#.####.",
+    "#...#.#..##.#..##.###.#...#.#...#",
+    "#...#.#...#.#...#.....#...#.#...#",
+    "#...#.#...#.#...#.....#...#.#...#",
+    "#...#..####..####......###..#...#"
+  ],
+  yellow: "#FFD954",
+  dark: "#252422"
+};
+
+function drawBadge(ctx, dx = 0, dy = 0) {
+  const b = BADGE;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.filter = "none"; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  const [ox0, oy0, ox1, oy1] = b.outer;
+  ctx.fillStyle = b.yellow; ctx.fillRect(ox0 + dx, oy0 + dy, ox1 - ox0, oy1 - oy0);
+  const [ix0, iy0, ix1, iy1] = b.inner;
+  ctx.fillStyle = b.dark; ctx.fillRect(ix0 + dx, iy0 + dy, ix1 - ix0, iy1 - iy0);
+  ctx.fillStyle = b.yellow;
+  b.font.forEach((row, j) => {
+    for (let k = 0; k < row.length; k++)
+      if (row[k] === "#") ctx.fillRect(b.gx[k] + dx, b.gy[j] + dy, b.gx[k + 1] - b.gx[k], b.gy[j + 1] - b.gy[j]);
+  });
+  ctx.restore();
+}
+
+/* ---------- estado ---------- */
+const items = [];   // {name, url, img, iw, ih, fit, zoom, fx, fy, bg, bgColor, thumb}
+let current = -1, fmt = "png", showBadge = true;
+
+const $ = s => document.querySelector(s);
+const preview = $("#preview"), pctx = preview.getContext("2d");
+
+/* ---------- desenho ---------- */
+function layout(it) {
+  const base = it.fit === "cover" ? Math.max(W / it.iw, H / it.ih) : Math.min(W / it.iw, H / it.ih);
+  const s = base * it.zoom, dw = it.iw * s, dh = it.ih * s;
+  let x = (W - dw) * it.fx, y = (H - dh) * it.fy;
+  if (Math.abs(s - 1) < 1e-9) { x = Math.round(x); y = Math.round(y); }
+  return { s, dw, dh, x, y };
+}
+
+function drawArt(ctx, it) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  const L = layout(it);
+  if (!(L.x <= 0 && L.y <= 0 && L.x + L.dw >= W && L.y + L.dh >= H)) {
+    ctx.fillStyle = it.fit === "contain" && it.bg === "color" ? it.bgColor : "#000";
+    ctx.fillRect(0, 0, W, H);
+    if (it.fit === "contain" && it.bg === "blur") {
+      const c = Math.max(W / it.iw, H / it.ih) * 1.08, cw = it.iw * c, ch = it.ih * c;
+      ctx.filter = "blur(48px)";
+      ctx.drawImage(it.img, (W - cw) / 2, (H - ch) / 2, cw, ch);
+      ctx.filter = "none";
+    }
+  }
+  ctx.drawImage(it.img, L.x, L.y, L.dw, L.dh);
+  ctx.restore();
+}
+
+function renderComposite(ctx, it, withBadge = true) { drawArt(ctx, it); if (withBadge) drawBadge(ctx); }
+
+const scratch = document.createElement("canvas"); scratch.width = W; scratch.height = H;
+function updateThumb(it) {
+  renderComposite(scratch.getContext("2d"), it, true);
+  const t = it.thumb.getContext("2d");
+  t.imageSmoothingEnabled = true; t.imageSmoothingQuality = "high";
+  t.drawImage(scratch, 0, 0, it.thumb.width, it.thumb.height);
+}
+
+let raf = 0;
+function redraw() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    const it = items[current];
+    if (it) renderComposite(pctx, it, showBadge);
+    else { pctx.clearRect(0, 0, W, H); if (showBadge) drawBadge(pctx); }
+  });
+}
+
+/* ---------- interface ---------- */
+const pressed = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === val)));
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (id, s = 13) => `<svg width="${s}" height="${s}"><use href="#${id}"/></svg>`;
+
+function sync() {
+  const it = items[current], has = !!it;
+  $("#frame").classList.toggle("empty", !has);
+  $("#bar").classList.toggle("off", !has);
+  $("#dlAll").hidden = items.length < 2;
+  $("#dlAll span").textContent = `Todas (${items.length})`;
+  if (!has) {
+    $("#bgBox").hidden = true;
+    $("#status").innerHTML = "<span>O badge já está na posição exata. Basta adicionar a arte.</span>";
+    return;
+  }
+  pressed("[data-fit]", "fit", it.fit);
+  pressed("[data-bg]", "bg", it.bg);
+  $("#bgBox").hidden = it.fit !== "contain";
+  $("#bgColor").value = it.bgColor;
+  $("#zoom").value = Math.round(it.zoom * 100);
+  $("#zoomVal").textContent = Math.round(it.zoom * 100) + "%";
+  status(it);
+}
+
+function status(it) {
+  const L = layout(it), r = it.iw / it.ih, is169 = Math.abs(r - 16 / 9) < 0.002;
+  const exact = it.iw === W && it.ih === H && Math.abs(L.s - 1) < 1e-9 && L.x === 0 && L.y === 0;
+  const chips = [];
+  if (exact) chips.push(`<span class="chip ok">pixel a pixel</span>`);
+  if (L.s > 1.0001) chips.push(`<span class="chip" title="O ideal é 1920×1080 ou maior">${icon("i-warn")}ampliada ${Math.round(L.s * 100)}%</span>`);
+  if (it.fit === "cover" && !is169) chips.push(`<span class="chip" title="Arraste a prévia para escolher o corte">${icon("i-warn")}não é 16:9 · bordas cortadas</span>`);
+  $("#status").innerHTML =
+    `<span class="name" title="${esc(it.name)}">${esc(it.name)}</span>
+     <span>${it.iw}×${it.ih} → 1920×1080</span>${chips.join("")}
+     <span class="hint">Arraste para mover · role para zoom</span>`;
+}
+
+function select(i) {
+  current = i;
+  document.querySelectorAll(".thumb").forEach((el, k) => el.classList.toggle("active", k === i));
+  sync(); redraw();
+}
+
+let thumbTimer = 0;
+function changed(it) { sync(); redraw(); clearTimeout(thumbTimer); thumbTimer = setTimeout(() => updateThumb(it), 160); }
+
+function rebuildStrip() {
+  const strip = $("#strip");
+  strip.innerHTML = "";
+  if (!items.length) return;
+  items.forEach((it, i) => {
+    const d = document.createElement("div");
+    d.className = "thumb" + (i === current ? " active" : ""); d.title = it.name;
+    d.appendChild(it.thumb);
+    const x = document.createElement("button");
+    x.className = "x"; x.type = "button"; x.innerHTML = icon("i-x", 12); x.setAttribute("aria-label", "Remover " + it.name);
+    x.addEventListener("click", e => { e.stopPropagation(); remove(i); });
+    d.appendChild(x);
+    d.addEventListener("click", () => select(i));
+    strip.appendChild(d);
+  });
+  const add = document.createElement("button");
+  add.className = "add"; add.type = "button"; add.title = "Adicionar artes"; add.setAttribute("aria-label", "Adicionar artes");
+  add.innerHTML = icon("i-plus", 18);
+  add.addEventListener("click", () => $("#file").click());
+  strip.appendChild(add);
+}
+
+function remove(i) {
+  URL.revokeObjectURL(items[i].url);
+  items.splice(i, 1);
+  if (current >= items.length) current = items.length - 1;
+  rebuildStrip(); select(current);
+}
+
+/* ---------- entrada de arquivos ---------- */
+async function addFiles(files) {
+  const list = [...files].filter(f => f && f.type.startsWith("image/"));
+  if (!list.length) return toast("Nenhuma imagem reconhecida.");
+  let first = -1;
+  for (const f of list) {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch { toast(`Não consegui abrir ${f.name}`); URL.revokeObjectURL(url); continue; }
+    const thumb = document.createElement("canvas"); thumb.width = 240; thumb.height = 135;
+    const it = { name: f.name || `colado-${items.length + 1}.png`, url, img, iw: img.naturalWidth, ih: img.naturalHeight,
+      fit: "cover", zoom: 1, fx: .5, fy: .5, bg: "blur", bgColor: "#000000", thumb };
+    items.push(it); updateThumb(it);
+    if (first < 0) first = items.length - 1;
+  }
+  rebuildStrip();
+  if (first >= 0) select(first);
+}
+
+$("#file").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+let depth = 0;
+const veil = $("#veil");
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+document.addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; veil.classList.add("on"); });
+document.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener("dragleave", e => { if (!hasFiles(e)) return; if (--depth <= 0) { depth = 0; veil.classList.remove("on"); } });
+document.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; veil.classList.remove("on"); addFiles(e.dataTransfer.files); });
+document.addEventListener("paste", e => {
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file").map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) addFiles(files);
+});
+
+/* ---------- controles ---------- */
+const cur = fn => () => { const it = items[current]; if (it) { fn(it); changed(it); } };
+document.querySelectorAll("[data-fit]").forEach(b => b.addEventListener("click", cur(it => { it.fit = b.dataset.fit; it.zoom = 1; it.fx = it.fy = .5; })));
+document.querySelectorAll("[data-bg]").forEach(b => b.addEventListener("click", cur(it => { it.bg = b.dataset.bg; })));
+$("#bgColor").addEventListener("input", cur(it => { it.bgColor = $("#bgColor").value; it.bg = "color"; }));
+$("#zoom").addEventListener("input", cur(it => { it.zoom = $("#zoom").value / 100; }));
+$("#center").addEventListener("click", cur(it => { it.fx = it.fy = .5; }));
+$("#showBadge").addEventListener("click", () => { showBadge = !showBadge; $("#showBadge").setAttribute("aria-pressed", String(showBadge)); redraw(); });
+document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => { fmt = b.dataset.fmt; pressed("[data-fmt]", "fmt", fmt); }));
+
+let drag = null;
+preview.addEventListener("pointerdown", e => {
+  const it = items[current]; if (!it) return;
+  preview.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, fx: it.fx, fy: it.fy };
+  preview.classList.add("dragging");
+});
+preview.addEventListener("pointermove", e => {
+  const it = items[current]; if (!drag || !it) return;
+  const k = W / preview.clientWidth, L = layout(it);
+  const sx = W - L.dw, sy = H - L.dh;
+  if (Math.abs(sx) > .5) it.fx = clamp(drag.fx + (e.clientX - drag.x) * k / sx, 0, 1);
+  if (Math.abs(sy) > .5) it.fy = clamp(drag.fy + (e.clientY - drag.y) * k / sy, 0, 1);
+  changed(it);
+});
+const endDrag = () => { drag = null; preview.classList.remove("dragging"); };
+preview.addEventListener("pointerup", endDrag);
+preview.addEventListener("pointercancel", endDrag);
+preview.addEventListener("wheel", e => {
+  const it = items[current]; if (!it) return;
+  e.preventDefault();
+  it.zoom = clamp(it.zoom * (e.deltaY < 0 ? 1.04 : 1 / 1.04), 1, 3);
+  changed(it);
+}, { passive: false });
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+/* ---------- exportação ---------- */
+const outName = (name, ext) => name.replace(/\.[^.]+$/, "") + "_addon." + ext;
+
+function renderBlob(it) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  if (fmt === "jpg") { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
+  renderComposite(ctx, it, true);
+  return new Promise(r => fmt === "jpg" ? c.toBlob(r, "image/jpeg", .95) : c.toBlob(r, "image/png"));
+}
+
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+$("#dlOne").addEventListener("click", async () => {
+  const it = items[current]; if (!it) return;
+  download(await renderBlob(it), outName(it.name, fmt));
+  toast(`Exportado: ${outName(it.name, fmt)}`);
+});
+
+$("#dlAll").addEventListener("click", async () => {
+  const btn = $("#dlAll"), label = btn.querySelector("span"), text = label.textContent;
+  btn.disabled = true;
+  const files = [], used = new Set();
+  for (let i = 0; i < items.length; i++) {
+    label.textContent = `${i + 1}/${items.length}…`;
+    const blob = await renderBlob(items[i]);
+    let n = outName(items[i].name, fmt); const base = n.replace(/\.[^.]+$/, ""); let c = 2;
+    while (used.has(n)) n = `${base}-${c++}.${fmt}`;
+    used.add(n);
+    files.push({ name: n, data: new Uint8Array(await blob.arrayBuffer()) });
+  }
+  download(makeZip(files), "artes-addon-1920x1080.zip");
+  label.textContent = text; btn.disabled = false;
+  toast(`${files.length} artes exportadas em .zip`);
+});
+
+$("#dlBadge").addEventListener("click", () => {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  drawBadge(c.getContext("2d"));
+  c.toBlob(b => download(b, "addon-badge-overlay-1920x1080.png"), "image/png");
+});
+
+/* ZIP sem compressão ("store") */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const nb = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const l = new DataView(new ArrayBuffer(30));
+    l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(8, 0, true);
+    l.setUint16(10, tm, true); l.setUint16(12, dt, true); l.setUint32(14, crc, true); l.setUint32(18, n, true); l.setUint32(22, n, true);
+    l.setUint16(26, nb.length, true); l.setUint16(28, 0, true);
+    parts.push(new Uint8Array(l.buffer), nb, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true);
+    c.setUint16(28, nb.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true);
+    c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + n;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+
+let toastT = 0;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
+
+drawBadge($("#logo").getContext("2d"), 0, -851);
+sync(); redraw();
+</script>
+</body>
+</html>
